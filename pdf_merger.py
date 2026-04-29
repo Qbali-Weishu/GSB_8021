@@ -13,8 +13,17 @@ def parse_page_range(page_range, total_pages):
     - "1,3,5" - 第1,3,5页
     - "1-5" - 第1到5页
     - "1-3,5,7-9" - 组合
+    自动处理：
+    - 多余空格：如 " 1 , 3 - 5 "
+    - 无效输入：抛出明确的异常
     """
-    if not page_range or page_range.lower() == "all":
+    if not page_range or page_range.strip().lower() == "all":
+        return list(range(total_pages))
+    
+    # 清洗输入：去除所有空格
+    page_range = page_range.replace(" ", "")
+    
+    if not page_range:
         return list(range(total_pages))
     
     pages = []
@@ -22,20 +31,55 @@ def parse_page_range(page_range, total_pages):
     
     for part in parts:
         part = part.strip()
-        if "-" in part:
-            start_str, end_str = part.split("-", 1)
-            start = int(start_str.strip()) - 1
-            end = int(end_str.strip()) - 1
-            if start < 0:
-                start = 0
-            if end >= total_pages:
-                end = total_pages - 1
-            pages.extend(range(start, end + 1))
-        else:
-            if part:
-                page_num = int(part) - 1
-                if 0 <= page_num < total_pages:
-                    pages.append(page_num)
+        if not part:
+            continue
+        
+        try:
+            if "-" in part:
+                # 处理范围格式，如 "1-5"
+                range_parts = part.split("-")
+                if len(range_parts) != 2:
+                    raise ValueError(f"无效的范围格式: '{part}'")
+                
+                start_str, end_str = range_parts
+                start_str = start_str.strip()
+                end_str = end_str.strip()
+                
+                if not start_str or not end_str:
+                    raise ValueError(f"无效的范围格式: '{part}'")
+                
+                try:
+                    start = int(start_str) - 1
+                    end = int(end_str) - 1
+                except ValueError:
+                    raise ValueError(f"页码必须是数字: '{part}'")
+                
+                if start < 0:
+                    start = 0
+                if end >= total_pages:
+                    end = total_pages - 1
+                
+                if start > end:
+                    raise ValueError(f"起始页码不能大于结束页码: '{part}'")
+                
+                pages.extend(range(start, end + 1))
+            else:
+                # 处理单个页码
+                try:
+                    page_num = int(part) - 1
+                except ValueError:
+                    raise ValueError(f"页码必须是数字: '{part}'")
+                
+                if page_num < 0:
+                    raise ValueError(f"页码不能小于1: '{part}'")
+                
+                if page_num >= total_pages:
+                    raise ValueError(f"页码超出范围: '{part}' (文件共 {total_pages} 页)")
+                
+                pages.append(page_num)
+        
+        except ValueError as e:
+            raise ValueError(f"解析页码范围失败: {e}")
     
     # 去重并保持顺序
     seen = set()
@@ -44,6 +88,10 @@ def parse_page_range(page_range, total_pages):
         if p not in seen:
             seen.add(p)
             result.append(p)
+    
+    # 排序
+    result.sort()
+    
     return result
 
 
@@ -210,6 +258,14 @@ def main():
     # 确保输出路径有.pdf扩展名
     if not output_path.lower().endswith('.pdf'):
         output_path += '.pdf'
+    
+    # 检查输出文件是否已存在，询问是否覆盖
+    if os.path.exists(output_path):
+        print(f"\n警告: 输出文件已存在: {output_path}")
+        overwrite = input("是否覆盖该文件？(y/n): ").strip().lower()
+        if overwrite != 'y':
+            print("操作已取消。")
+            sys.exit(0)
     
     # 执行合并
     print("\n开始合并...")

@@ -44,8 +44,9 @@ def create_test_pdf(file_path, page_count, label):
 
 
 def main():
-    # 创建测试目录
-    test_dir = "/Volumes/Data/PROJECT/GSB/26_4_29/8021/test_pdfs"
+    # 使用相对路径，基于当前脚本所在目录
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    test_dir = os.path.join(script_dir, "test_pdfs")
     os.makedirs(test_dir, exist_ok=True)
     
     print("=" * 60)
@@ -77,6 +78,7 @@ def main():
     print("\n" + "=" * 60)
     print("测试PDF文件已生成:")
     print("=" * 60)
+    print(f"  输出目录: {test_dir}")
     print(f"  1. pdf_2pages.pdf  - 2 页 (测试用例: 全部使用)")
     print(f"  2. pdf_3pages.pdf  - 3 页 (测试用例: 只使用第1页)")
     print(f"  3. pdf_4pages.pdf  - 4 页 (测试用例: 全部使用)")
